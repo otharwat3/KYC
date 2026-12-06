@@ -1,0 +1,10 @@
+gradio
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+numpy<2.0
+opencv-contrib-python-headless==4.10.0.84
+mediapipe>=0.10.14
+paddlepaddle
+paddleocr

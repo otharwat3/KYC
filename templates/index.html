@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VeriTrust | Enterprise Identity Verification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="app-header sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="brand-mark">V</div>
+                <div class="flex items-center gap-2.5">
+                    <span class="font-bold text-lg tracking-tight text-white">VeriTrust</span>
+                    <span class="brand-tag">E-KYC Engine</span>
+                </div>
+            </div>
+
+            <nav class="flex items-center gap-2 text-xs sm:text-sm">
+                <button id="nav-verify" class="nav-btn nav-btn-active">Verification</button>
+                <button id="nav-review" class="nav-btn flex items-center gap-2">
+                    Compliance Review
+                    <span id="review-badge" class="badge-counter">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-8">
+
+        <!-- TAB 1: GUIDED VERIFICATION FLOW -->
+        <section id="tab-verify" class="w-full max-w-2xl space-y-6">
+
+            <!-- Progress Stepper -->
+            <div id="wizard-stepper" class="hidden stepper-bar">
+                <div id="step-ind-1" class="step-item step-active">
+                    <span class="step-circle">1</span>
+                    <span>Liveness</span>
+                </div>
+                <div class="step-line"></div>
+                <div id="step-ind-2" class="step-item">
+                    <span class="step-circle">2</span>
+                    <span>Front ID</span>
+                </div>
+                <div class="step-line"></div>
+                <div id="step-ind-3" class="step-item">
+                    <span class="step-circle">3</span>
+                    <span>Back ID</span>
+                </div>
+                <div class="step-line"></div>
+                <div id="step-ind-4" class="step-item">
+                    <span class="step-circle">4</span>
+                    <span>Report</span>
+                </div>
+            </div>
+
+            <!-- STEP 0: START SCREEN -->
+            <div id="screen-start" class="surface-card p-8 sm:p-10 text-center space-y-7">
+                <div class="hero-icon">
+                    <svg class="w-9 h-9 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                    </svg>
+                </div>
+
+                <div class="space-y-2">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Verify Your Identity</h1>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+                        Complete a three-step biometric and document check: active 3D head-pose liveness followed by Front and Back ID capture.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 text-xs text-slate-600 max-w-md mx-auto">
+                    <div class="mini-feature-card">
+                        <div class="font-bold text-slate-900">01. Liveness</div>
+                        <div class="text-[11px] text-slate-400">3D Head Pose</div>
+                    </div>
+                    <div class="mini-feature-card">
+                        <div class="font-bold text-slate-900">02. Front ID</div>
+                        <div class="text-[11px] text-slate-400">Portrait &amp; Fields</div>
+                    </div>
+                    <div class="mini-feature-card">
+                        <div class="font-bold text-slate-900">03. Back ID</div>
+                        <div class="text-[11px] text-slate-400">Dates &amp; Validity</div>
+                    </div>
+                </div>
+
+                <div class="pt-1">
+                    <button id="btn-start-verify" class="btn-primary-lg">
+                        Start Verification
+                    </button>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-center gap-3 text-xs text-slate-500">
+                    <span>Biometric Match Threshold:</span>
+                    <input type="range" id="threshold-slider" min="0.30" max="0.75" step="0.05" value="0.45" class="range-input" />
+                    <span id="threshold-label" class="font-mono font-bold text-emerald-700">45%</span>
+                </div>
+            </div>
+
+            <!-- STEP 1: INTERACTIVE LIVE LIVENESS -->
+            <div id="screen-liveness" class="hidden surface-card p-6 sm:p-8 space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Active 3D Liveness Check</h2>
+                        <p class="text-xs text-slate-500">Follow each prompt; the system waits until each movement is verified.</p>
+                    </div>
+                    <button id="btn-cancel-live" class="btn-ghost-danger">Cancel</button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 text-center text-xs font-bold">
+                    <div id="pose-pill-1" class="pose-pill pose-pill-active">1. Look Center</div>
+                    <div id="pose-pill-2" class="pose-pill">2. Turn Right</div>
+                    <div id="pose-pill-3" class="pose-pill">3. Turn Left</div>
+                </div>
+
+                <div class="viewport-box h-80 sm:h-96">
+                    <video id="liveness-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video"></video>
+                    <div class="overlay-center">
+                        <div id="oval-ring" class="oval-frame pulse-oval"></div>
+                        <div id="live-banner-msg" class="live-pill-banner">Initializing camera...</div>
+                    </div>
+                </div>
+
+                <div class="status-footer">
+                    <span id="live-hint" class="font-medium text-slate-600">Position your face inside the oval frame</span>
+                    <span id="live-yaw-badge" class="yaw-tag">Yaw: --°</span>
+                </div>
+
+                <div class="text-center pt-1">
+                    <label class="text-[11px] text-slate-400 hover:text-slate-600 underline cursor-pointer">
+                        No webcam available? Upload a recorded selfie video instead
+                        <input type="file" id="fallback-video-file" accept="video/*" class="hidden" />
+                    </label>
+                </div>
+            </div>
+
+            <!-- STEP 2: FRONT ID CAPTURE -->
+            <div id="screen-front" class="hidden surface-card p-6 sm:p-8 space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="status-chip chip-emerald">Liveness Verified</span>
+                        <h2 class="text-xl font-extrabold text-slate-900 mt-1">Front of ID Document</h2>
+                    </div>
+                    <button id="btn-cancel-front" class="btn-ghost-danger">Cancel</button>
+                </div>
+
+                <div class="viewport-box h-72">
+                    <video id="front-video" autoplay muted playsinline class="w-full h-full object-cover hidden"></video>
+                    <div id="front-guide" class="overlay-center hidden">
+                        <div class="doc-frame"></div>
+                    </div>
+                    <img id="front-img-preview" alt="Front ID Preview" class="w-full h-full object-contain hidden" />
+                    <div id="front-empty-state" class="text-center text-slate-400 space-y-1.5 p-4">
+                        <div class="text-sm font-semibold text-slate-300">Front Side Required</div>
+                        <div class="text-xs">Capture using your camera or upload a clear photo showing portrait and text</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="btn-cam-front" class="btn-dark">Open Camera</button>
+                    <label class="btn-secondary text-center cursor-pointer">
+                        Upload Photo
+                        <input type="file" id="file-front" accept="image/*" class="hidden" />
+                    </label>
+                </div>
+
+                <button id="btn-to-back" disabled class="btn-primary-full">
+                    Continue to Back of ID
+                </button>
+            </div>
+
+            <!-- STEP 3: BACK ID CAPTURE -->
+            <div id="screen-back" class="hidden surface-card p-6 sm:p-8 space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="status-chip chip-blue">Front ID Saved</span>
+                        <h2 class="text-xl font-extrabold text-slate-900 mt-1">Back of ID Document</h2>
+                    </div>
+                    <button id="btn-cancel-back" class="btn-ghost-danger">Cancel</button>
+                </div>
+
+                <div class="viewport-box h-72">
+                    <video id="back-video" autoplay muted playsinline class="w-full h-full object-cover hidden"></video>
+                    <div id="back-guide" class="overlay-center hidden">
+                        <div class="doc-frame"></div>
+                    </div>
+                    <img id="back-img-preview" alt="Back ID Preview" class="w-full h-full object-contain hidden" />
+                    <div id="back-empty-state" class="text-center text-slate-400 space-y-1.5 p-4">
+                        <div class="text-sm font-semibold text-slate-300">Back Side (Issue &amp; Expiry Dates)</div>
+                        <div class="text-xs">Capture or upload the back side for logical date validation</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="btn-cam-back" class="btn-dark">Open Camera</button>
+                    <label class="btn-secondary text-center cursor-pointer">
+                        Upload Photo
+                        <input type="file" id="file-back" accept="image/*" class="hidden" />
+                    </label>
+                </div>
+
+                <button id="btn-submit-verify" class="btn-primary-full">
+                    Complete Verification
+                </button>
+            </div>
+
+            <!-- LOADING SCREEN -->
+            <div id="screen-loading" class="hidden surface-card p-12 text-center space-y-4">
+                <div class="spinner"></div>
+                <h3 class="text-lg font-extrabold text-slate-900">Verifying Identity &amp; Document...</h3>
+                <p class="text-xs text-slate-500">Running OCR extraction, schema validation, and 1:1 biometric embedding comparison</p>
+            </div>
+
+            <!-- STEP 4: FINAL REPORT -->
+            <div id="screen-results" class="hidden space-y-5">
+                <div id="res-banner" class="decision-banner">
+                    <div class="space-y-1">
+                        <span id="res-case-id" class="case-id-pill"></span>
+                        <h2 id="res-title" class="text-xl font-extrabold"></h2>
+                        <p id="res-reason" class="text-xs opacity-90"></p>
+                    </div>
+                    <button id="btn-download-json" class="btn-export">Export Audit JSON</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Module 1: OCR -->
+                    <div class="surface-card p-5 space-y-3">
+                        <div class="module-header">
+                            <h3>1. Document OCR Extraction</h3>
+                            <span id="res-ocr-conf" class="metric-pill"></span>
+                        </div>
+                        <div id="res-ocr-lines" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+                    </div>
+
+                    <!-- Module 2: Data Validation -->
+                    <div class="surface-card p-5 space-y-3">
+                        <div class="module-header">
+                            <h3>2. Data &amp; Date Consistency</h3>
+                            <span id="res-val-badge" class="metric-pill"></span>
+                        </div>
+                        <div class="text-xs space-y-2.5">
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <span class="text-slate-500">Detected Dates:</span>
+                                <span id="res-dates" class="font-mono font-bold text-slate-800 ml-1"></span>
+                            </div>
+                            <ul id="res-val-issues" class="list-disc pl-4 space-y-1 text-slate-600"></ul>
+                        </div>
+                    </div>
+
+                    <!-- Module 3: Face Match -->
+                    <div class="surface-card p-5 space-y-3">
+                        <div class="module-header">
+                            <h3>3. Biometric Face Match (1:1)</h3>
+                            <span id="res-face-badge" class="metric-pill"></span>
+                        </div>
+                        <div class="flex items-center justify-around py-2">
+                            <div class="text-center">
+                                <img id="res-id-crop" alt="ID Face" class="face-thumb" />
+                                <span class="text-[11px] font-semibold text-slate-500 mt-1 block">ID Portrait</span>
+                            </div>
+                            <div class="text-center">
+                                <div id="res-sim-pct" class="text-2xl font-extrabold text-slate-900 font-mono"></div>
+                                <div id="res-sim-thresh" class="text-[11px] text-slate-400"></div>
+                            </div>
+                            <div class="text-center">
+                                <img id="res-selfie-crop" alt="Live Selfie" class="face-thumb" />
+                                <span class="text-[11px] font-semibold text-slate-500 mt-1 block">Live Selfie</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Module 4: Liveness -->
+                    <div class="surface-card p-5 space-y-3">
+                        <div class="module-header">
+                            <h3>4. 3D Head-Pose Liveness</h3>
+                            <span id="res-live-badge" class="metric-pill"></span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 p-2.5 rounded-xl font-mono">
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-sans">Left</div>
+                                <div id="res-yaw-left" class="text-xs font-bold text-slate-800"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-sans">Total Range</div>
+                                <div id="res-yaw-range" class="text-xs font-extrabold text-emerald-700"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-sans">Right</div>
+                                <div id="res-yaw-right" class="text-xs font-bold text-slate-800"></div>
+                            </div>
+                        </div>
+                        <div class="h-24">
+                            <canvas id="yawChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btn-restart" class="btn-dark w-full py-3.5">
+                    Start New Verification
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 2: COMPLIANCE REVIEW -->
+        <section id="tab-review" class="hidden w-full max-w-3xl space-y-4">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Human Compliance Review Queue</h2>
+                <p class="text-xs text-slate-500">Cases with date conflicts, low OCR confidence, or gray-zone face similarity are routed here.</p>
+            </div>
+            <div id="review-queue-list" class="space-y-3"></div>
+        </section>
+
+    </main>
+
+    <canvas id="frame-grabber" class="hidden"></canvas>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

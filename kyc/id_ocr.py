@@ -11,10 +11,13 @@ else:  # Support running this file directly.
 DETECTOR_NAME = "PP-OCRv5_mobile_det"
 RECOGNIZER_NAME = "arabic_PP-OCRv5_mobile_rec"
 
+_OCR_INSTANCE: PaddleOCR | None = None
 
-def extract_id_text(image_path: Path) -> list[tuple[str, float]]:
-    if not image_path.is_file():
-        raise FileNotFoundError(f"ID image not found: {image_path}")
+
+def get_ocr_engine() -> PaddleOCR:
+    global _OCR_INSTANCE
+    if _OCR_INSTANCE is not None:
+        return _OCR_INSTANCE
 
     for model_dir in (TEXT_DETECTOR, TEXT_RECOGNIZER):
         for filename in ("inference.json", "inference.pdiparams", "inference.yml"):
@@ -22,7 +25,7 @@ def extract_id_text(image_path: Path) -> list[tuple[str, float]]:
             if not model_file.is_file():
                 raise FileNotFoundError(f"OCR model file not found: {model_file}")
 
-    ocr = PaddleOCR(
+    _OCR_INSTANCE = PaddleOCR(
         text_detection_model_name=DETECTOR_NAME,
         text_detection_model_dir=str(TEXT_DETECTOR),
         text_recognition_model_name=RECOGNIZER_NAME,
@@ -33,7 +36,14 @@ def extract_id_text(image_path: Path) -> list[tuple[str, float]]:
         device="cpu",
         enable_mkldnn=False,
     )
+    return _OCR_INSTANCE
 
+
+def extract_id_text(image_path: Path) -> list[tuple[str, float]]:
+    if not image_path.is_file():
+        raise FileNotFoundError(f"ID image not found: {image_path}")
+
+    ocr = get_ocr_engine()
     lines = []
     for result in ocr.predict(input=str(image_path)):
         for text, score in zip(result["rec_texts"], result["rec_scores"]):
